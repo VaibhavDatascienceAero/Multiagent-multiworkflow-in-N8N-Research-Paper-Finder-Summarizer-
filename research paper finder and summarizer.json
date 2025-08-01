@@ -1,0 +1,203 @@
+{
+  "name": "research paper finder and summarizer",
+  "nodes": [
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert research assistant. Your task is to analyze the following academic paper abstract and provide a structured summary in JSON format.\n\nDo not include any text outside of the final JSON object.\n\nPaper Title: \"{{ $json.body.title }}\"\nPaper Abstract: \"{{ $json.body.summary }}\"\n\nBased on the information above, generate a JSON object with the following keys:\n- \"summary\": A concise, one-paragraph summary of the paper's core contribution.\n- \"key_findings\": A bulleted list (as a single string with newlines `\\n- `) of the top 3 most important findings or results.\n- \"potential_applications\": A brief description of the potential real-world applications or implications of this research.\n\nJSON Response:"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        -1152,
+        160
+      ],
+      "id": "aeb751d1-9724-4801-b102-937b44142d55",
+      "name": "Generate Summary",
+      "credentials": {
+        "openAiApi": {
+          "id": "Dg3PJwGenj4MVNoO",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "89ec0eef-ba4b-4dd5-bafc-a29aae26bd72",
+              "name": "title",
+              "value": "={{ $('Webhook').item.json.body.title }}",
+              "type": "string"
+            },
+            {
+              "id": "28e38df0-5b80-44af-ad15-21fe67d4b1bd",
+              "name": "url",
+              "value": "={{ $('Webhook').item.json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "a2cde676-e216-4c5f-9542-3c2af433601a",
+              "name": "authors",
+              "value": "={{ Array.isArray($('Webhook').item.json.body.author) ? $('Webhook').item.json.body.author.map(a => a.name).join(', ') : $('Webhook').item.json.body.author.name }}",
+              "type": "string"
+            },
+            {
+              "id": "cb4a81b6-e5e1-4167-987f-6613f03d6b78",
+              "name": "summary",
+              "value": "={{ $json.message.content.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "8bc3a921-51e1-491e-befb-2150f4309543",
+              "name": "key_findings",
+              "value": "={{ $json.message.content.key_findings }}",
+              "type": "string"
+            },
+            {
+              "id": "61a68b18-b44c-4df0-8945-89859a079ff5",
+              "name": "potential_applications",
+              "value": "={{ $json.message.content.potential_applications }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -656,
+        160
+      ],
+      "id": "5e0e7881-51a7-4b90-94e9-09a4acc44313",
+      "name": "Format for Notion"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "dba0f287-7be2-40b2-a8bb-30479f8a6604",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1392,
+        160
+      ],
+      "id": "3a9bee61-3ee7-4a5a-9530-af5562812557",
+      "name": "Webhook",
+      "webhookId": "dba0f287-7be2-40b2-a8bb-30479f8a6604"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "https://www.notion.so/2416a6d87df0800ea14ec0e59001b8e3?v=2416a6d87df08000ba59000cce7af40a&source=copy_link",
+          "mode": "url"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Authors|rich_text",
+              "textContent": "={{ $json.authors }}"
+            },
+            {
+              "key": "Key Findings|rich_text",
+              "textContent": "={{ $json.key_findings }}"
+            },
+            {
+              "key": "Title|title",
+              "title": "={{ $json.title }}"
+            },
+            {
+              "key": "URL|url",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Potential Applications|rich_text",
+              "textContent": "={{ $json.potential_applications }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        160
+      ],
+      "id": "361044ac-6604-4eb8-9d20-092ef18b42ee",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "RjA29DgmWdhubS5U",
+          "name": "Notion account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Generate Summary": {
+      "main": [
+        [
+          {
+            "node": "Format for Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Notion": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0ceadb97-20fb-405b-840f-1d3f1af2c203",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3b6acd67336836a330e2106defe0b50954d3cd89b01fb854dbd7f29bd1b60b96"
+  },
+  "id": "bsk6FsNeL8GiZxVg",
+  "tags": []
+}
